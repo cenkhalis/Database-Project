@@ -60,3 +60,50 @@ CREATE TABLE CATEGORY_TAGS
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+
+
+CREATE TABLE USERS
+(
+    user_id             INT AUTO_INCREMENT,
+    username            VARCHAR(100) NOT NULL UNIQUE,
+    email               VARCHAR(100) NOT NULL UNIQUE CHECK (email LIKE '%@%' AND LENGTH(email) >= 5),
+    join_date           DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    country             VARCHAR(100),
+
+    PRIMARY KEY (user_id)
+);
+
+
+CREATE TABLE COLLECTIONS 
+(
+    collection_id       INT AUTO_INCREMENT,
+    user_id             INT,
+    collection_name     VARCHAR(100) NOT NULL,
+    created_date        DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    visibility          BOOLEAN DEFAULT TRUE,
+
+    PRIMARY KEY (collection_id),
+
+    FOREIGN KEY (user_id) REFERENCES USERS(user_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+
+CREATE TABLE COLLECTION_GAMES
+(
+    collection_id       INT,       
+    game_id             INT,
+    added_date          DATETIME DEFAULT CURRENT_TIMESTAMP(),
+
+    PRIMARY KEY (collection_id, game_id),
+
+    FOREIGN KEY (collection_id) REFERENCES COLLECTIONS(collection_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
