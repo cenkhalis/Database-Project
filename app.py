@@ -20,6 +20,26 @@ class Review(db.Model):
     review_vote = db.Column(db.Integer) 
 
 
+class Game(db.Model):
+    __tablename__ = "games"
+
+    game_id = db.Column(db.Integer, primary_key=True)
+    developer_id = db.Column(db.Integer, db.ForeignKey("developers.developer_id"))
+    name = db.Column(db.String(255), nullable=False)
+    release_date = db.Column(db.String(50))
+    price = db.Column(db.Float)
+    
+@app.route("/")
+def home():
+    games = Game.query.limit(4).all()  
+    return render_template("home.html", games=games)
+
+@app.route("/game/<int:id>")
+def game_detail(id):
+    game = Game.query.get(id)
+    return render_template("game_detail.html", game=game)
+
+
 @app.route("/")
 def index():
     return "<h1></h1><br><a href='/reviews'>Reviews Table</a>"
