@@ -58,6 +58,40 @@ with app.app_context():
     if GameCategory.query.first() is None:
         load_game_categories()
 
+class Developer(db.Model):
+    __tablename__ = "developers"
+
+    developer_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    developer_name = db.Column(db.String(255), unique=True, nullable=False)
+    products = db.Column(db.Integer, default=0)
+    rating = db.Column(db.Numeric(3, 2))  # 0.00 - 5.00 arası
+
+    # Bir developer'ın birden fazla oyunu olabilir
+    games = db.relationship("Game", backref="developer", lazy=True)
+
+class Achievement(db.Model):
+    __tablename__ = "achievements"
+
+    achievement_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    game_id = db.Column(db.Integer, db.ForeignKey("games.game_id"))
+    achievement_name = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+    rarity = db.Column(db.Numeric(5, 2))  # yüzde olarak: 0.00 - 100.00
+
+    # İstersen ilişki:
+    game = db.relationship("Game", backref="achievements", lazy=True)
+
+class UserAchievement(db.Model):
+    __tablename__ = "user_achivements"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), primary_key=True)
+    achievement_id = db.Column(db.Integer, db.ForeignKey("achievements.achievement_id"), primary_key=True)
+    unlocked_date = db.Column(db.DateTime, server_default=db.func.current_timestamp())
+
+
+       
+
+
 
 @app.route("/")
 def home():

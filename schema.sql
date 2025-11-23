@@ -1,32 +1,27 @@
-
-CREATE DATABASE PROJECT;
-USE STEAM_PROJECT;
+-- SQLite için: CREATE DATABASE ve USE KULLANMIYORUZ
 
 CREATE TABLE CATEGORIES
 (
-    category_id      INT AUTO_INCREMENT,
+    category_id      INTEGER PRIMARY KEY AUTOINCREMENT,
     category_name    VARCHAR(100) NOT NULL UNIQUE,
     description      TEXT,
-    number_of_games  INT CHECK (number_of_games >= 0),
-
-    PRIMARY KEY (category_id)
+    number_of_games  INT CHECK (number_of_games >= 0)
 );
 
 
 CREATE TABLE REVIEWS
 (
-    review_id     INT AUTO_INCREMENT,
+    review_id     INTEGER PRIMARY KEY AUTOINCREMENT,
     game_id       INT,
     review_text   TEXT NOT NULL,
-    review_score  TINYINT CHECK,
+    review_score  TINYINT,  -- İstersen: CHECK (review_score BETWEEN 0 AND 10)
     review_vote   INT DEFAULT 0,
-
-    PRIMARY KEY (review_id),
 
     FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+
 CREATE TABLE GAME_CATEGORIES
 (
     game_id      INT,
@@ -64,25 +59,21 @@ CREATE TABLE CATEGORY_TAGS
 
 CREATE TABLE USERS
 (
-    user_id             INT AUTO_INCREMENT,
+    user_id             INTEGER PRIMARY KEY AUTOINCREMENT,
     username            VARCHAR(100) NOT NULL UNIQUE,
     email               VARCHAR(100) NOT NULL UNIQUE CHECK (email LIKE '%@%' AND LENGTH(email) >= 5),
-    join_date           DATETIME DEFAULT CURRENT_TIMESTAMP(),
-    country             VARCHAR(100),
-
-    PRIMARY KEY (user_id)
+    join_date           DATETIME DEFAULT CURRENT_TIMESTAMP,
+    country             VARCHAR(100)
 );
 
 
 CREATE TABLE COLLECTIONS 
 (
-    collection_id       INT AUTO_INCREMENT,
+    collection_id       INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id             INT,
     collection_name     VARCHAR(100) NOT NULL,
-    created_date        DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    created_date        DATETIME DEFAULT CURRENT_TIMESTAMP,
     visibility          BOOLEAN DEFAULT TRUE,
-
-    PRIMARY KEY (collection_id),
 
     FOREIGN KEY (user_id) REFERENCES USERS(user_id)
         ON DELETE CASCADE
@@ -94,7 +85,7 @@ CREATE TABLE COLLECTION_GAMES
 (
     collection_id       INT,       
     game_id             INT,
-    added_date          DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    added_date          DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (collection_id, game_id),
 
@@ -106,11 +97,36 @@ CREATE TABLE COLLECTION_GAMES
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+
+
+-- ↓↓↓ SENİN TABLOLAR (SQLite uyumlu) ↓↓↓
+
+CREATE TABLE DEVELOPERS
+(
+    developer_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    developer_name VARCHAR(255) NOT NULL UNIQUE,
+    products       INT DEFAULT 0 CHECK (products >= 0),
+    rating         DECIMAL(3,2) CHECK (rating >= 0 AND rating <= 5)
+);
+
+CREATE TABLE ACHIEVEMENTS
+(
+    achievement_id   INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id          INT,
+    achievement_name VARCHAR(255) NOT NULL,
+    description      TEXT,
+    rarity           DECIMAL(5,2) CHECK (rarity >= 0 AND rarity <= 100),
+
+    FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
 CREATE TABLE USER_ACHIVEMENTS
 (
     user_id         INT,
     achievement_id  INT,
-    unlocked_date   DATETIME DEFAULT CURRENT_TIMESTAMP(),
+    unlocked_date   DATETIME DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (user_id, achievement_id),
 
@@ -123,29 +139,6 @@ CREATE TABLE USER_ACHIVEMENTS
         ON UPDATE CASCADE
 );
 
-CREATE TABLE ACHIEVEMENTS
-(
-    achievement_id   INT AUTO_INCREMENT,
-    game_id          INT,
-    achievement_name VARCHAR(255) NOT NULL,
-    description      TEXT,
-    rarity           DECIMAL(5,2) CHECK (rarity >= 0 AND rarity <= 100),
-
-    PRIMARY KEY (achievement_id),
-
-    FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
-        ON DELETE CASCADE
-        ON UPDATE CASCADE
-);
-CREATE TABLE DEVELOPERS
-(
-    developer_id   INT AUTO_INCREMENT,
-    developer_name VARCHAR(255) NOT NULL UNIQUE,
-    products       INT DEFAULT 0 CHECK (products >= 0),
-    rating         DECIMAL(3,2) CHECK (rating >= 0 AND rating <= 5),
-
-    PRIMARY KEY (developer_id)
-);
 
 
 
