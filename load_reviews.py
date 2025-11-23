@@ -1,26 +1,37 @@
+import zipfile
 import pandas as pd
-from app import db, Review
-from app import app
+from app import db, Review, app
 
-df = pd.read_csv("data/steam_reviews.csv")
+ZIP_PATH = "filtered_reviews.zip"
+CSV_NAME = "filtered_reviews.csv"
 
-with app.app_context():
+def load_reviews():
 
-    for i, row in df.iterrows():
-        review = Review(
-            game_id=int(row["app_id"]),
-            review_text=str(row["review_text"]),
-            review_score=int(row["review_score"]),
-            review_vote=int(row["review_votes"])
-        )
+    with zipfile.ZipFile(ZIP_PATH, 'r') as z:
+        with z.open(CSV_NAME) as f:
+            df = pd.read_csv(f)
 
-        db.session.add(review)
+  
+
+  
+    df = df.dropna(subset=["review_text"])
 
    
-        if i % 1000 == 0:
-            print("Added:", i)
-            db.session.commit()
 
-    db.session.commit()
+    with app.app_context():
+        for _, row in df.iterrows():
 
+            review_text = row["review_text"]
+            if pd.isna(review_text) or not str(review_text).strip():
+                continue
 
+            review = Review(
+                game_id = int(row["game_id"]),
+                review_text = review_text,
+                review_score = int(row["review_score"]) if not pd.isna(row["review_score"]) else None,
+                review_vote = int(row["review_votes"]) if not pd.isna(row["review_votes"]) else 0
+            )
+
+            db.session.add(review)
+
+        db.session.commit()
