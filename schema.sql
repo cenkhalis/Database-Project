@@ -106,7 +106,7 @@ CREATE TABLE DEVELOPERS
     developer_id   INTEGER PRIMARY KEY AUTOINCREMENT,
     developer_name VARCHAR(255) NOT NULL UNIQUE,
     products       INT DEFAULT 0 CHECK (products >= 0),
-    rating         DECIMAL(3,2) CHECK (rating >= 0 AND rating <= 5)
+    rating         DECIMAL(3,2) CHECK (rating >= 0 AND rating <= 100)
 );
 
 CREATE TABLE ACHIEVEMENTS
