@@ -1,18 +1,53 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>{{ game.game_name }}</title>
+    <meta charset="UTF-8">
+    <title>{{ game.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<h1>{{ game.game_name }}</h1>
-<img src="/static/image.jpg" width="400">
+    <div class="game-header-image">
+        <img src="{{ game.image_url }}" alt="{{ game.name }}">
+    </div>
+
+    <h1 style="text-align:center;">{{ game.name }}</h1>
+    <h3>Categories:</h3>
+<div class="category-list">
+    {% for c in categories %}
+        <a href="/category/{{ c.category_id }}" class="category-tag">
+            {{ c.category_name }}
+        </a>
+    {% endfor %}
+</div>
 
 
-<p>Game ID: {{ game.game_id }}</p>
+    <p style="text-align:center;">
+        Release: {{ game.release_date }} | 
+        Price: ${{ game.price }}
+    </p>
 
-<a href="/">Back</a>
+    <hr>
+
+    <h2>User Reviews</h2>
+
+    {% if reviews %}
+        <div class="reviews">
+            {% for r in reviews %}
+                <div class="review-card">
+                    <p class="review-text">{{ r.review_text }}</p>
+                    <p class="review-score">
+                        <strong>Score:</strong> {{ r.review_score }}
+                    </p>
+                    <p class="review-votes">
+                        <strong>Votes:</strong> {{ r.review_vote }}
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No reviews yet.</p>
+    {% endif %}
 
 </body>
 </html>
-
