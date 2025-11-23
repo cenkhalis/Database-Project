@@ -1,0 +1,13 @@
+<h1>{{ category.category_name }}</h1>
+<p>{{ category.number_of_games }} games found.</p>
+
+<div class="game-grid">
+    {% for g in games %}
+        <div class="game-card">
+            <a href="/game/{{ g.game_id }}">
+                <img src="{{ g.image_url }}" alt="{{ g.name }}">
+                <h3>{{ g.name }}</h3>
+            </a>
+        </div>
+    {% endfor %}
+</div>
