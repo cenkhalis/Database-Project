@@ -106,4 +106,46 @@ CREATE TABLE COLLECTION_GAMES
         ON DELETE CASCADE
         ON UPDATE CASCADE
 );
+CREATE TABLE USER_ACHIVEMENTS
+(
+    user_id         INT,
+    achievement_id  INT,
+    unlocked_date   DATETIME DEFAULT CURRENT_TIMESTAMP(),
+
+    PRIMARY KEY (user_id, achievement_id),
+
+    FOREIGN KEY (user_id) REFERENCES USERS(user_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+
+    FOREIGN KEY (achievement_id) REFERENCES ACHIEVEMENTS(achievement_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+
+CREATE TABLE ACHIEVEMENTS
+(
+    achievement_id   INT AUTO_INCREMENT,
+    game_id          INT,
+    achievement_name VARCHAR(255) NOT NULL,
+    description      TEXT,
+    rarity           DECIMAL(5,2) CHECK (rarity >= 0 AND rarity <= 100),
+
+    PRIMARY KEY (achievement_id),
+
+    FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+);
+CREATE TABLE DEVELOPERS
+(
+    developer_id   INT AUTO_INCREMENT,
+    developer_name VARCHAR(255) NOT NULL UNIQUE,
+    products       INT DEFAULT 0 CHECK (products >= 0),
+    rating         DECIMAL(3,2) CHECK (rating >= 0 AND rating <= 5),
+
+    PRIMARY KEY (developer_id)
+);
+
+
 
