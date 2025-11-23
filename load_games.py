@@ -3,19 +3,34 @@ import zipfile
 from app import db, Game, app
 
 ZIP_FILE_NAME = "steam_mini.zip"
-CSV_FILENAME = "steam.csv"
+TARGET_FILE_PART = "steam.csv" # Dosya adının bir parçası yeterli
 
 def load_games():
     print("Oyunlar yükleniyor...")
+    
     try:
         with zipfile.ZipFile(ZIP_FILE_NAME, 'r') as z:
-            with z.open(CSV_FILENAME) as f:
+            # Zip içindeki tüm dosya listesini al
+            all_files = z.namelist()
+            
+            # Sonu 'steam.csv' ile biten ilk dosyayı bul (Klasörde olsa bile bulur)
+            csv_file = next((f for f in all_files if f.endswith(TARGET_FILE_PART)), None)
+            
+            if csv_file is None:
+                print(f"KRİTİK HATA: Zip içinde '{TARGET_FILE_PART}' bulunamadı!")
+                print(f"Zip içeriği: {all_files}")
+                return
+
+            print(f"Dosya bulundu: {csv_file}")
+            
+            with z.open(csv_file) as f:
                 df = pd.read_csv(f)
                 
     except FileNotFoundError:
-        print(f"HATA: {ZIP_FILE_NAME} bulunamadı!")
+        print(f"HATA: {ZIP_FILE_NAME} sunucuda bulunamadı!")
         return
 
+    # İlk 1000 oyun
     games_to_insert = df.head(1000).copy()
     games_to_insert["release_date"] = pd.to_datetime(games_to_insert["release_date"], errors='coerce')
 
@@ -37,7 +52,7 @@ def load_games():
             except Exception:
                 continue
         db.session.commit()
-        print("✅ Oyunlar yüklendi!")
+        print("✅ Oyunlar başarıyla yüklendi!")
 
 if __name__ == "__main__":
     load_games()
