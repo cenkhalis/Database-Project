@@ -27,7 +27,7 @@ class Review(db.Model):
 class Category(db.Model):
     __tablename__ = "categories"
     category_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    category_name = db.Column(db.String(255), nullable=False)
+    category_name = db.Column(db.String(255), nullable=False, unique=True)
     description = db.Column(db.Text, nullable=True)
     number_of_games = db.Column(db.Integer)
 
@@ -41,6 +41,7 @@ with app.app_context():
 
 from load_games import load_games
 from load_games_media import load_game_images
+from load_tags import load_tags
 from load_reviews import load_reviews
 from load_categories import load_categories
 from load_game_categories import load_game_categories
@@ -53,6 +54,7 @@ with app.app_context():
         load_reviews()
     if Category.query.first() is None:
         load_categories()
+        load_tags()
     if GameCategory.query.first() is None:
         load_game_categories()
 
