@@ -1,68 +1,62 @@
 import pandas as pd
+import zipfile
 from app import db, Category, GameCategory, app, Game
 
-CSV_PATH = "steamspy_tag_data.csv" 
+ZIP_FILE_NAME = "steam_mini.zip" 
+CSV_FILENAME = "steamspy_tag_data.csv"
 
 def load_tags():
-    print("Tag verileri okunuyor (Bu işlem biraz sürebilir)...")
-    
+    print("Etiketler yükleniyor...")
     try:
-        df = pd.read_csv(CSV_PATH)
+        with zipfile.ZipFile(ZIP_FILE_NAME, 'r') as z:
+            with z.open(CSV_FILENAME) as f:
+                df = pd.read_csv(f)
     except FileNotFoundError:
-        print(f"HATA: {CSV_PATH} dosyası bulunamadı. Lütfen repoya yükle.")
+        print(f"HATA: {ZIP_FILE_NAME} bulunamadı!")
         return
 
-    tag_names = [col for col in df.columns if col != 'appid']
-    
-    print(f"{len(tag_names)} adet kategori tespit edildi. Veritabanına işleniyor...")
+    melted_df = df.melt(id_vars=['appid'], var_name='tag', value_name='votes')
+    cleaned_df = melted_df[melted_df['votes'] > 0]
 
-    existing_categories = {c.category_name: c.category_id for c in Category.query.all()}
-    
     with app.app_context():
-        new_cats_count = 0
-        for tag in tag_names:
-            if tag not in existing_categories:
-                new_cat = Category(category_name=tag)
-                db.session.add(new_cat)
-                new_cats_count += 1
+        unique_tags = cleaned_df['tag'].unique()
+        existing_categories = {c.category_name: c.category_id for c in Category.query.all()}
         
-        if new_cats_count > 0:
+        new_cats = []
+        for tag in unique_tags:
+            if tag not in existing_categories:
+                new_cats.append(Category(category_name=tag))
+        
+        if new_cats:
+            db.session.add_all(new_cats)
             db.session.commit()
-            print(f"{new_cats_count} yeni kategori eklendi.")
             existing_categories = {c.category_name: c.category_id for c in Category.query.all()}
-        else:
-            print("Tüm kategoriler zaten kayıtlı.")
-
-        print("Oyun-Kategori ilişkileri kuruluyor. Kahveni al, bu uzun sürebilir...")
 
         valid_game_ids = set(g.game_id for g in db.session.query(Game.game_id).all())
-        relations_to_add = []
+        final_df = cleaned_df[cleaned_df['appid'].isin(valid_game_ids)]
+        
+        relations = []
+        chunk_size = 2000
+        print(f"Toplam {len(final_df)} ilişki işlenecek...")
+        
         count = 0
-        for index, row in df.head(200).iterrows():
-            game_id = int(row['appid'])
-            
-            if game_id not in valid_game_ids:
-                continue
-
-            for tag in tag_names:
-                vote_count = row[tag]
+        for idx, row in final_df.iterrows():
+            cat_id = existing_categories.get(row['tag'])
+            if cat_id:
+                relations.append(GameCategory(game_id=int(row['appid']), category_id=cat_id))
                 
-                if vote_count > 0:
-                    cat_id = existing_categories[tag]
-                    relations_to_add.append(GameCategory(game_id=game_id, category_id=cat_id))
-            
-            count += 1
-            if count % 100 == 0:
-                print(f"{count} oyun işlendi...")
-                db.session.add_all(relations_to_add)
+            if len(relations) >= chunk_size:
+                db.session.add_all(relations)
                 db.session.commit()
-                relations_to_add = []
+                relations = []
+                count += chunk_size
+                print(f"{count} ilişki eklendi...")
 
-        if relations_to_add:
-            db.session.add_all(relations_to_add)
+        if relations:
+            db.session.add_all(relations)
             db.session.commit()
 
-        print("Tamamlandı! Artık oyunların kategorileri var.")
+        print("✅ Tüm etiketler tamamlandı!")
 
 if __name__ == "__main__":
     load_tags()
