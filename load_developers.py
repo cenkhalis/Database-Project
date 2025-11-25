@@ -8,15 +8,7 @@ STEAMDB_DEVELOPERS_URL = "https://steamdb.info/developers/"
 
 
 def load_developers():
-    """
-    SteamDB developers sayfasından developer listesini scrape eder
-    ve DEVELOPERS tablosunu doldurur.
 
-    STEAMDB kolonları:
-        Name, Products, Positive, Negative, Rating, ...
-    Bizim tablo:
-        developer_name, products, rating (0-100 yüzdelik)
-    """
     print("[load_developers] SteamDB developers sayfası çekiliyor...")
 
     headers = {
