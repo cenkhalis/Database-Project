@@ -6,19 +6,13 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 
 app = Flask(__name__)
 
-db_url = os.environ.get('DATABASE_URL')
-
-if db_url:
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql://", 1)
-    
-    app.config["SQLALCHEMY_DATABASE_URI"] = db_url
-else:
-    app.config["SQLALCHEMY_DATABASE_URI"] = 'sqlite:///' + os.path.join(basedir, 'project.db')
-
+# --- ESKİ HALİNE DÖNDÜ ---
+# Sadece SQLite kullanıyoruz, Render/Postgres kontrolleri silindi.
+app.config["SQLALCHEMY_DATABASE_URI"] = 'sqlite:///' + os.path.join(basedir, 'project.db')
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 
+# --- 1. OYUN TABLOSU ---
 class Game(db.Model):
     __tablename__ = "games"
     game_id = db.Column(db.Integer, primary_key=True)
@@ -28,12 +22,16 @@ class Game(db.Model):
     image_url = db.Column(db.String(500))
     description = db.Column(db.Text) 
 
+    # İlişkiler
     reviews = db.relationship('Review', backref='game', lazy=True, cascade="all, delete-orphan")
     
+    # KATEGORİLER
     categories = db.relationship('Category', secondary='game_categories', backref='games')
     
+    # ETİKETLER
     tags = db.relationship('Tag', secondary='game_tags', backref='games')
 
+# --- 2. KATEGORİ YAPISI ---
 class Category(db.Model):
     __tablename__ = "categories"
     category_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -44,6 +42,7 @@ class GameCategory(db.Model):
     game_id = db.Column(db.Integer, db.ForeignKey("games.game_id"), primary_key=True)
     category_id = db.Column(db.Integer, db.ForeignKey("categories.category_id"), primary_key=True)
 
+# --- 3. ETİKET YAPISI ---
 class Tag(db.Model):
     __tablename__ = "tags"
     tag_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -54,6 +53,7 @@ class GameTag(db.Model):
     game_id = db.Column(db.Integer, db.ForeignKey("games.game_id"), primary_key=True)
     tag_id = db.Column(db.Integer, db.ForeignKey("tags.tag_id"), primary_key=True)
 
+# --- 4. YORUMLAR ---
 class Review(db.Model):
     __tablename__ = "reviews"
     review_id = db.Column(db.Integer, primary_key=True)
@@ -73,14 +73,12 @@ def inject_nav_data():
         
     return dict(nav_tags=nav_tags, nav_categories=nav_categories)
 
+# --- ROUTES ---
 @app.route("/")
 def home():
     page = request.args.get('page', 1, type=int)
-    
     per_page = 24 
-    
     pagination = Game.query.order_by(Game.name).paginate(page=page, per_page=per_page, error_out=False)
-    
     return render_template("index.html", games=pagination)
 
 @app.route("/game/<int:id>")
@@ -98,27 +96,23 @@ def category_detail(category_id):
     category = Category.query.get_or_404(category_id)
     return render_template("category_detail.html", title=f"Category: {category.category_name}", games=category.games)
 
-@app.route("/database-setup")
-def setup_database():
-    if Game.query.first():
-        return "Veritabanı zaten dolu, işlem yapılmadı."
-
-    from load_games import load_games
-    from load_tags import load_tags
-    from load_games_media import load_game_images
-    from load_reviews import load_reviews 
-    
-    try:
-        load_games()
-        load_game_images()
-        load_tags()
-        load_reviews()
-        return "Harika! Tüm veriler başarıyla yüklendi. Ana sayfaya gidebilirsin."
-    except Exception as e:
-        return f"Bir hata oluştu: {str(e)}"
-
-with app.app_context():
-    db.create_all()
-
 if __name__ == "__main__":
+    with app.app_context():
+        db.create_all()
+        
+        from load_games import load_games
+        from load_tags import load_tags
+        from load_games_media import load_game_images
+        from load_reviews import load_reviews 
+        
+        if Game.query.first() is None:
+            load_games()
+            load_game_images()
+        
+        if Tag.query.first() is None:
+            load_tags()
+
+        if Review.query.first() is None:
+            load_reviews() 
+
     app.run(debug=True)
