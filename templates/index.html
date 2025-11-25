@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌌 NEBULA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; font-family: sans-serif; }
+        .navbar { background-color: #171a21; }
+        .card { background-color: #16202d; border: none; transition: transform 0.2s; }
+        .card:hover { transform: scale(1.05); z-index: 10; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
+        .card-title { color: #66c0f4; font-size: 1.1rem; }
+        .price { color: #a4d007; font-weight: bold; }
+        .badge-category { background-color: #3e5366; color: white; margin-right: 3px; font-size: 0.7rem; }
+        a { text-decoration: none; color: inherit; }
+        /* --- MODERN PAGINATION CSS --- */
+        .pagination {
+            gap: 8px; /* Butonların arasını açar */
+        }
+
+        .custom-page-link {
+            background-color: #171a21; /* Koyu arka plan */
+            border: 1px solid #2a475e; /* Steam mavisi çerçeve */
+            color: #66c0f4; /* Yazı rengi */
+            border-radius: 6px; /* Hafif yuvarlak köşeler */
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s ease; /* Yumuşak geçiş animasyonu */
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        /* Üzerine gelince (Hover) */
+        .custom-page-link:hover {
+            background-color: #66c0f4; /* Parlak maviye dönüş */
+            color: #fff; /* Yazı beyaz olsun */
+            border-color: #66c0f4;
+            box-shadow: 0 0 15px rgba(102, 192, 244, 0.4); /* Neon Parlama Efekti */
+            transform: translateY(-3px); /* Hafif yukarı zıplama */
+        }
+
+        /* Tıklanamaz Durum (Disabled) */
+        .custom-page-disabled {
+            background-color: #101216;
+            border: 1px solid #1b2838;
+            color: #38424e;
+            border-radius: 6px;
+            padding: 10px 20px;
+            cursor: default;
+        }
+
+        /* Sayfa Bilgisi (Ortadaki yazı) */
+        .page-info-text {
+            color: #8b9bb4;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+
+<nav class="navbar navbar-expand-lg navbar-dark mb-4 p-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🌌 NEBULA</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                
+                <li class="nav-item dropdown me-3">
+                    <a class="nav-link dropdown-toggle active" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Tags
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-dark p-2" style="min-width: 250px;">
+                        <li>
+                            <input type="text" class="form-control form-control-sm mb-2" id="tagSearchInput" placeholder="Search Tags..." onkeyup="filterMenu('tagSearchInput', 'tagList')">
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        
+                        <div id="tagList" style="max-height: 300px; overflow-y: auto;">
+                            {% for tag in nav_tags %}
+                                <li class="{% if loop.index > 10 %}d-none{% endif %} search-item">
+                                    <a class="dropdown-item rounded" href="/tag/{{ tag.tag_id }}">{{ tag.tag_name }}</a>
+                                </li>
+                            {% endfor %}
+                        </div>
+                    </ul>
+                </li>
+
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle active" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Categories
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-dark p-2" style="min-width: 250px;">
+                        <li>
+                            <input type="text" class="form-control form-control-sm mb-2" id="catSearchInput" placeholder="Search Categories..." onkeyup="filterMenu('catSearchInput', 'catList')">
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+
+                        <div id="catList" style="max-height: 300px; overflow-y: auto;">
+                            {% for cat in nav_categories %}
+                                <li class="{% if loop.index > 10 %}d-none{% endif %} search-item">
+                                    <a class="dropdown-item rounded" href="/category/{{ cat.category_id }}">{{ cat.category_name }}</a>
+                                </li>
+                            {% endfor %}
+                        </div>
+                    </ul>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<script>
+    function filterMenu(inputId, listId) {
+        var input = document.getElementById(inputId);
+        var filter = input.value.toLowerCase();
+        var listContainer = document.getElementById(listId);
+        var items = listContainer.getElementsByClassName('search-item');
+
+        for (var i = 0; i < items.length; i++) {
+            var a = items[i].getElementsByTagName("a")[0];
+            var txtValue = a.textContent || a.innerText;
+
+            if (filter === "") {
+                if (i < 10) { items[i].classList.remove('d-none'); } 
+                else { items[i].classList.add('d-none'); }
+            } else {
+                if (txtValue.toLowerCase().indexOf(filter) > -1) { items[i].classList.remove('d-none'); } 
+                else { items[i].classList.add('d-none'); }
+            }
+        }
+    }
+    
+    document.querySelectorAll('.dropdown-menu input').forEach(item => {
+        item.addEventListener('click', event => {
+            event.stopPropagation();
+        });
+    });
+</script>
+
+<div class="container">
+    <h2 class="mb-4">Featured Games</h2>
+    
+    <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+        {% for game in games.items %}
+        <div class="col">
+            <a href="/game/{{ game.game_id }}">
+                <div class="card h-100">
+                    <img src="{{ game.image_url }}" class="card-img-top" alt="{{ game.name }}" style="height: 150px; object-fit: cover;">
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ game.name }}</h5>
+                        <p class="card-text small text-muted">
+                            {% if game.release_date %}
+                                {{ game.release_date.strftime('%d %b, %Y') }}
+                            {% else %}
+                                Unknown Date
+                            {% endif %}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="price">
+                                {% if game.price == 0 %}
+                                    Free to Play
+                                {% else %}
+                                    ${{ game.price }}
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <nav aria-label="Page navigation" class="mt-5 mb-5 d-flex justify-content-center">
+        <ul class="pagination align-items-center" style="border: none;">
+            
+            {% if games.has_prev %}
+            <li>
+                <a class="custom-page-link shadow-sm" href="{{ url_for('home', page=games.prev_num) }}">
+                    ← Previous
+                </a>
+            </li>
+            {% else %}
+            <li>
+                <span class="custom-page-disabled">← Previous</span>
+            </li>
+            {% endif %}
+
+            <li>
+                <span class="page-info-text">
+                    PAGE <span style="color: #fff; margin: 0 5px;">{{ games.page }}</span> OF {{ games.pages }}
+                </span>
+            </li>
+
+            {% if games.has_next %}
+            <li>
+                <a class="custom-page-link shadow-sm" href="{{ url_for('home', page=games.next_num) }}">
+                    Next →
+                </a>
+            </li>
+            {% else %}
+            <li>
+                <span class="custom-page-disabled">Next →</span>
+            </li>
+            {% endif %}
+            
+        </ul>
+    </nav>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

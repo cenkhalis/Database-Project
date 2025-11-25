@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ game.name }} - Nebula Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; }
+        .game-header { background: linear-gradient(to right, #16202d, #1b2838); padding: 20px; border-radius: 5px; }
+        .price-box { background-color: #000; padding: 10px; border-radius: 5px; display: inline-block; }
+        .price { color: #a4d007; font-size: 1.5rem; }
+        .tag { background-color: #2a475e; color: #66c0f4; padding: 5px 10px; border-radius: 3px; margin-right: 5px; text-decoration: none; font-size: 0.9rem; }
+        .tag:hover { background-color: #66c0f4; color: white; }
+        .feature-tag {
+            background-color: #6c757d;
+            color: white;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .feature-tag:hover {
+            background-color: #a4d007;
+            color: black;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 mb-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none text-info">Home</a></li>
+            <li class="breadcrumb-item active text-white" aria-current="page">{{ game.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row game-header shadow-lg">
+        <div class="col-md-8">
+            <img src="{{ game.image_url }}" class="img-fluid w-100 rounded" alt="{{ game.name }}">
+        </div>
+        <div class="col-md-4">
+            <h1 class="text-white">{{ game.name }}</h1>
+            <p class="text-muted">Release Date: 
+                {% if game.release_date %}
+                    {{ game.release_date.strftime('%d %B %Y') }}
+                {% else %}
+                    TBA
+                {% endif %}
+            </p>
+            
+            <div class="mb-3">
+                <strong class="text-white d-block mb-1">Tags:</strong>
+                {% for tag in game.tags[:5] %} 
+                    <a href="/tag/{{ tag.tag_id }}" class="tag mb-2 d-inline-block">
+                        {{ tag.tag_name }}
+                    </a>
+                {% endfor %}
+            </div>
+
+            <div class="mb-3">
+                <strong class="text-white d-block mb-1">Categories:</strong>
+                {% for cat in game.categories %}
+                    <a href="/category/{{ cat.category_id }}" class="badge feature-tag me-1 mb-1">
+                        {{ cat.category_name }}
+                    </a>
+                {% endfor %}
+            </div>
+
+            <div class="price-box mt-4 w-100 text-center">
+                <span class="text-white me-2">Buy {{ game.name }}</span>
+                <span class="price">
+                     {% if game.price == 0 %}
+                        Free
+                    {% else %}
+                        ${{ game.price }}
+                    {% endif %}
+                </span>
+                <button class="btn btn-success ms-3">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5" style="border-color: #3d4c5d;">
+
+    <h3 class="text-white mb-4">Customer Reviews</h3>
+
+    {% if game.reviews %}
+        <div class="reviews-container">
+            {% for review in game.reviews %}
+            <div class="card mb-3" style="background-color: #16202d; border: 1px solid #1b2838;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                        {% if review.review_score == 1 %}
+                            <div class="bg-secondary p-1 rounded me-2">
+                                👍 <span style="color: #66c0f4; font-weight: bold;">Recommended</span>
+                            </div>
+                        {% else %}
+                            <div class="bg-secondary p-1 rounded me-2">
+                                👎 <span style="color: #a94847; font-weight: bold;">Not Recommended</span>
+                            </div>
+                        {% endif %}
+                        
+                        <small class="text-muted ms-auto">
+                            {{ review.review_vote }} people found this helpful
+                        </small>
+                    </div>
+
+                    <p class="card-text text-light" style="font-size: 0.95rem; white-space: pre-line;">
+                        {{ review.review_text }}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-dark" role="alert" style="background-color: #16202d; border-color: #3d4c5d; color: #c7d5e0;">
+            There are no reviews for this game yet.
+        </div>
+    {% endif %}
+    </div> </body>
+</html>
