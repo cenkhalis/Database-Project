@@ -3,3 +3,4 @@ Flask-SQLAlchemy
 gunicorn
 SQLAlchemy
 pandas
+psycopg2-binary
