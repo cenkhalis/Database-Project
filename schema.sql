@@ -1,5 +1,3 @@
--- SQLite için: CREATE DATABASE ve USE KULLANMIYORUZ
-
 CREATE TABLE CATEGORIES
 (
     category_id      INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,7 +12,7 @@ CREATE TABLE REVIEWS
     review_id     INTEGER PRIMARY KEY AUTOINCREMENT,
     game_id       INT,
     review_text   TEXT NOT NULL,
-    review_score  TINYINT,  -- İstersen: CHECK (review_score BETWEEN 0 AND 10)
+    review_score  TINYINT,  
     review_vote   INT DEFAULT 0,
 
     FOREIGN KEY (game_id) REFERENCES GAMES(game_id)
@@ -99,7 +97,6 @@ CREATE TABLE COLLECTION_GAMES
 );
 
 
--- ↓↓↓ SENİN TABLOLAR (SQLite uyumlu) ↓↓↓
 
 CREATE TABLE DEVELOPERS
 (
