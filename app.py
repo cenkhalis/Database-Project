@@ -98,25 +98,27 @@ def category_detail(category_id):
     category = Category.query.get_or_404(category_id)
     return render_template("category_detail.html", title=f"Category: {category.category_name}", games=category.games)
 
+@app.route("/database-setup")
+def setup_database():
+    if Game.query.first():
+        return "Veritabanı zaten dolu, işlem yapılmadı."
+
+    from load_games import load_games
+    from load_tags import load_tags
+    from load_games_media import load_game_images
+    from load_reviews import load_reviews 
+    
+    try:
+        load_games()
+        load_game_images()
+        load_tags()
+        load_reviews()
+        return "Harika! Tüm veriler başarıyla yüklendi. Ana sayfaya gidebilirsin."
+    except Exception as e:
+        return f"Bir hata oluştu: {str(e)}"
 
 with app.app_context():
     db.create_all()
 
 if __name__ == "__main__":
-    with app.app_context():
-        from load_games import load_games
-        from load_tags import load_tags
-        from load_games_media import load_game_images
-        from load_reviews import load_reviews 
-        
-        if Game.query.first() is None:
-            load_games()
-            load_game_images()
-        
-        if Tag.query.first() is None:
-            load_tags()
-
-        if Review.query.first() is None:
-            load_reviews() 
-
     app.run(debug=True)
