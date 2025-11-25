@@ -2,7 +2,7 @@ import zipfile
 import pandas as pd
 from app import db, Game, app
 
-MEDIA_ZIP_PATH = "steam_media_data.csv.zip"
+MEDIA_ZIP_PATH = "steam_mini.zip"
 MEDIA_CSV = "steam_media_data.csv"
 
 def load_game_images():
@@ -18,5 +18,6 @@ def load_game_images():
 
             if game:
                 game.image_url = img
+
 
         db.session.commit()
