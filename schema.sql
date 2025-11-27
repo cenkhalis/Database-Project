@@ -59,7 +59,8 @@ CREATE TABLE USERS
 (
     user_id             INTEGER PRIMARY KEY AUTOINCREMENT,
     username            VARCHAR(100) NOT NULL UNIQUE,
-    email               VARCHAR(100) NOT NULL UNIQUE CHECK (email LIKE '%@%' AND LENGTH(email) >= 5),
+    email               VARCHAR(100) NOT NULL UNIQUE CHECK (email LIKE '%___@___%.__%'),
+    password_hash       VARCHAR(255) NOT NULL,
     join_date           DATETIME DEFAULT CURRENT_TIMESTAMP,
     country             VARCHAR(100)
 );
