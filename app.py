@@ -62,10 +62,7 @@ class Review(db.Model):
     review_score = db.Column(db.Integer)
     review_vote = db.Column(db.Integer)
 
-class CategoryTag(db.Model):
-    __tablename__ = "category_tags"
-    category_id = db.Column(db.Integer, db.ForeignKey("categories.category_id"), primary_key=True)
-    tag_id = db.Column(db.Integer, db.ForeignKey("tags.tag_id"), primary_key=True)
+
 
 
 @app.context_processor
@@ -110,7 +107,7 @@ if __name__ == "__main__":
         from load_tags import load_tags
         from load_games_media import load_game_images
         from load_reviews import load_reviews 
-        from load_category_tags import load_category_tags
+       
 
         if Game.query.first() is None:
             load_games()
@@ -122,8 +119,6 @@ if __name__ == "__main__":
         if Review.query.first() is None:
             load_reviews() 
             
-        if CategoryTag.query.first() is None:
-            load_category_tags()
 
 
     app.run(debug=True)
