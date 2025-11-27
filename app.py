@@ -99,6 +99,9 @@ def category_detail(category_id):
     category = Category.query.get_or_404(category_id)
     return render_template("category_detail.html", title=f"Category: {category.category_name}", games=category.games)
 
+from category_and_review_crude import *
+
+
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
