@@ -1,92 +1,58 @@
-
-import requests
 import pandas as pd
-from app import db, Developer
+from app import app, db, Developer
 
-
-STEAMDB_DEVELOPERS_URL = "https://steamdb.info/developers/"
-
+CSV_PATH = "developers.csv"
 
 def load_developers():
-
-    print("[load_developers] SteamDB developers sayfası çekiliyor...")
-
-    headers = {
-        
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/120.0 Safari/537.36"
-        )
-    }
+    print("[load_developers] developers.csv yükleniyor...")
 
     try:
-        resp = requests.get(STEAMDB_DEVELOPERS_URL, headers=headers, timeout=20)
-        resp.raise_for_status()
-    except Exception as e:
-        print(f"[load_developers] Sayfa çekilirken hata oluştu: {e}")
+        df = pd.read_csv(CSV_PATH, sep=";")
+    except FileNotFoundError:
+        print(f"[load_developers] HATA: {CSV_PATH} bulunamadı.")
         return
-
-    
-    try:
-        tables = pd.read_html(resp.text)
-    except ValueError as e:
-        print(f"[load_developers] HTML içinde tablo bulunamadı: {e}")
-        return
-
-    if not tables:
-        print("[load_developers] Hiç tablo bulunamadı.")
-        return
-
-    
-    df = tables[0]
-
-    
-    print("[load_developers] Bulunan kolonlar:", list(df.columns))
-
-    
-    df.columns = [str(c).strip() for c in df.columns]
-
-    
-    required_cols = ["Name", "Products", "Rating"]
-    for col in required_cols:
-        if col not in df.columns:
-            print(f"[load_developers] Beklenen kolon bulunamadı: {col}")
-            return
-
-    
-    df = df[["Name", "Products", "Rating"]].copy()
 
     loaded_count = 0
 
     for _, row in df.iterrows():
-        name = str(row["Name"]).strip()
-        if not name or name == "nan":
+        name = str(row["developer_name"]).strip()
+        if not name:
             continue
 
-        
-        try:
-            products = int(str(row["Products"]).replace(",", "").strip())
-        except ValueError:
-            products = 0
+        # Aynı isimden varsa tekrar ekleme
+        existing = Developer.query.filter_by(developer_name=name).first()
+        if existing:
+            continue
 
-        
-        rating_raw = str(row["Rating"]).strip()
-        if rating_raw.endswith("%"):
-            rating_raw = rating_raw[:-1]
-
+        # products
+        products = row.get("products", None)
         try:
-            rating_value = float(rating_raw)
-        except ValueError:
+            products = int(products)
+        except (ValueError, TypeError):
+            products = None
+
+        # rating
+        rating = row.get("rating", None)
+        try:
+            rating_value = float(rating)
+        except (ValueError, TypeError):
             rating_value = None
 
         dev = Developer(
             developer_name=name,
             products=products,
-            rating=rating_value,
+            rating=rating_value
         )
         db.session.add(dev)
         loaded_count += 1
 
     db.session.commit()
-    print(f"[load_developers] Toplam {loaded_count} developer veri tabanına kaydedildi.")
+    print(f"[load_developers] Toplam {loaded_count} developer kaydedildi.")
+
+
+# ⬇️ BURASI ÇOK ÖNEMLİ: script doğrudan çalıştırılınca fonksiyon çağrılsın
+if __name__ == "__main__":
+    print("DEBUG: load_developers.py çalıştı")   # en azından bunu görmek için
+    with app.app_context():
+        db.create_all()
+        load_developers()

@@ -31,6 +31,15 @@ class Game(db.Model):
     # ETİKETLER
     tags = db.relationship('Tag', secondary='game_tags', backref='games')
 
+        # ACHIEVEMENTS
+    achievements = db.relationship(
+        "Achievement",
+        backref="game",
+        lazy=True,
+        cascade="all, delete-orphan"
+    )
+
+
 # --- 2. KATEGORİ YAPISI ---
 class Category(db.Model):
     __tablename__ = "categories"
@@ -61,6 +70,29 @@ class Review(db.Model):
     review_text = db.Column(db.Text, nullable=False)
     review_score = db.Column(db.Integer)
     review_vote = db.Column(db.Integer)
+
+
+# --- 5. ACHIEVEMENTS ---
+class Achievement(db.Model):
+    __tablename__ = "achievements"
+    achievement_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    game_id = db.Column(db.Integer, db.ForeignKey("games.game_id"), nullable=False)
+    achievement_name = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+    rarity = db.Column(db.Numeric(5, 2))  
+
+# --- 6. DEVELOPERS ---
+class Developer(db.Model):
+    __tablename__ = "developers"
+    developer_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    developer_name = db.Column(db.String(255), nullable=False, unique=True)
+    products = db.Column(db.Integer, nullable=True)
+    rating = db.Column(db.Float, nullable=True)
+
+    def __repr__(self):
+        return f"<Developer {self.developer_name}>"
+
+
 
 
 
@@ -99,9 +131,6 @@ def category_detail(category_id):
     category = Category.query.get_or_404(category_id)
     return render_template("category_detail.html", title=f"Category: {category.category_name}", games=category.games)
 
-from category_and_review_crude import *
-
-
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
@@ -109,7 +138,9 @@ if __name__ == "__main__":
         from load_games import load_games
         from load_tags import load_tags
         from load_games_media import load_game_images
-        from load_reviews import load_reviews 
+        from load_reviews import load_reviews
+        from load_achievements import load_achievements
+ 
        
 
         if Game.query.first() is None:
@@ -122,6 +153,7 @@ if __name__ == "__main__":
         if Review.query.first() is None:
             load_reviews() 
             
-
+        if Achievement.query.first() is None:
+            load_achievements()
 
     app.run(debug=True)
