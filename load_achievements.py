@@ -1,80 +1,64 @@
-import zipfile
-import pandas as pd
-from app import db, app, Game, Achievement
+# load_achievements.py
+import random
+from db import get_connection
 
-ZIP_FILE_NAME = "steam_mini.zip"
-TARGET_FILE_PART = "steam_achievement_data.csv"  # zip içindeki gerçek isme göre bunu ayarla
 
-def load_achievements():
-    print("🏆 Achievements yükleniyor...")
+def load_achievements(min_per_game=1, max_per_game=3, clear_existing=True):
+    """
+    Gerçek bir achievements CSV'in olmadığı durumda,
+    games tablosundaki her oyun için örnek (fake) achievement verisi üretir.
 
-    try:
-        with zipfile.ZipFile(ZIP_FILE_NAME, "r") as z:
-            target_file = next(
-                (f for f in z.namelist() if f.endswith(TARGET_FILE_PART)),
-                None
+    - min_per_game: her oyun için en az kaç achievement oluşturulacağı
+    - max_per_game: her oyun için en fazla kaç achievement oluşturulacağı
+    - clear_existing: True ise önce achievements tablosunu tamamen temizler
+    """
+    if min_per_game > max_per_game:
+        raise ValueError("min_per_game, max_per_game'den büyük olamaz.")
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    if clear_existing:
+        print("[load_achievements] Mevcut achievements tablosu temizleniyor...")
+        cur.execute("DELETE FROM achievements")
+
+    # Oyunları çek
+    cur.execute("SELECT game_id, name FROM games")
+    games = cur.fetchall()
+
+    print(
+        f"[load_achievements] {len(games)} oyun için "
+        f"{min_per_game}-{max_per_game} arası achievements üretilecek."
+    )
+
+    inserted = 0
+
+    for game_id, game_name in games:
+        # Bu oyuna kaç achievement verelim? min_per_game ile max_per_game arasında
+        count = random.randint(min_per_game, max_per_game)
+
+        for i in range(1, count + 1):
+            ach_name = f"{game_name} Achievement {i}"[:255]
+            description = f"Sample achievement {i} for {game_name}."
+            # 5 ile 95 arasında rastgele bir rarity (yüzde)
+            rarity = round(random.uniform(5.0, 95.0), 2)
+
+            cur.execute(
+                """
+                INSERT INTO achievements (game_id, achievement_name, description, rarity)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (game_id, ach_name, description, rarity),
             )
-            if target_file is None:
-                print(f"UYARI: Zip içinde '{TARGET_FILE_PART}' bulunamadı!")
-                return
+            inserted += cur.rowcount
 
-            with z.open(target_file) as f:
-                # Buradaki kolon adlarını zip içindeki csv'ye göre AYARLAMAN lazım.
-                # Tipik bir yapı varsayıyorum:
-                # appid, achievement_name, description, rarity
-                df = pd.read_csv(f)
-    except Exception as e:
-        print(f"Dosya okuma hatası: {e}")
-        return
+    conn.commit()
+    cur.close()
+    conn.close()
 
-    # Gerekiyorsa ilk 1000 satırla sınırlayabilirsin:
-    # df = df.head(1000).copy()
+    print(f"[load_achievements] Toplam {inserted} adet (fake) achievement oluşturuldu.")
 
-    # Rarity'yi sayıya çevir, saçma olanları temizle
-    if "rarity" in df.columns:
-        df["rarity"] = pd.to_numeric(df["rarity"], errors="coerce")
-        df = df[(df["rarity"] >= 0) & (df["rarity"] <= 100) | df["rarity"].isna()]
-
-    with app.app_context():
-        # Var olan oyun Id'leri (foreign key için)
-        valid_game_ids = set(g.game_id for g in db.session.query(Game.game_id).all())
-
-        achievements_to_add = []
-
-        for idx, row in df.iterrows():
-            try:
-                game_id = int(row["appid"])
-                if game_id not in valid_game_ids:
-                    continue
-
-                name = str(row["achievement_name"]) if "achievement_name" in row else None
-                if not name:
-                    continue
-
-                desc = row["description"] if "description" in row and pd.notnull(row["description"]) else None
-                rarity_val = row["rarity"] if "rarity" in row and pd.notnull(row["rarity"]) else None
-
-                ach = Achievement(
-                    game_id=game_id,
-                    achievement_name=name,
-                    description=desc,
-                    rarity=rarity_val
-                )
-                achievements_to_add.append(ach)
-
-            except Exception:
-                # Hatalı satırları at
-                continue
-
-        if achievements_to_add:
-            db.session.add_all(achievements_to_add)
-            try:
-                db.session.commit()
-                print(f"✅ {len(achievements_to_add)} adet achievement kaydedildi!")
-            except Exception as e:
-                print(f"Kayıt hatası: {e}")
-        else:
-            print("Eklenecek achievement bulunamadı.")
 
 if __name__ == "__main__":
+    # Varsayılan: her oyun için 1-3 arası achievement
     load_achievements()
