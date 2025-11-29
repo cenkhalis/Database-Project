@@ -1,58 +1,90 @@
+# load_developers.py
 import pandas as pd
-from app import app, db, Developer
+from db import get_connection
 
-CSV_PATH = "developers.csv"
+CSV_PATH = "developers.csv"  # proje klasöründeki CSV dosyan
 
-def load_developers():
-    print("[load_developers] developers.csv yükleniyor...")
 
+def load_developers(csv_path: str = CSV_PATH):
+    print(f"[load_developers] CSV okunuyor: {csv_path}")
+
+    # Eğer dosyan tab-separated ise sep="\t" kullanman gerekebilir.
+    # Önce varsayılanı deneyelim:
     try:
-        df = pd.read_csv(CSV_PATH, sep=";")
-    except FileNotFoundError:
-        print(f"[load_developers] HATA: {CSV_PATH} bulunamadı.")
+        df = pd.read_csv(csv_path)
+    except Exception as e:
+        print(f"pd.read_csv ile okunamadı: {e}")
+        print("Tab ayraclı ise aşağıdaki satırı kullan:")
+        print("  df = pd.read_csv(csv_path, sep='\\t')")
         return
 
-    loaded_count = 0
+    expected = {"developer_name", "products", "rating"}
+    if not expected.issubset(df.columns):
+        print(f"Beklenen kolonlar yok. Bulunan kolonlar: {list(df.columns)}")
+        return
 
-    for _, row in df.iterrows():
-        name = str(row["developer_name"]).strip()
-        if not name:
-            continue
+    # İsimleri temizle
+    df["developer_name"] = df["developer_name"].astype(str).str.strip()
+    df = df[df["developer_name"] != ""]  # boş isimleri at
 
-        # Aynı isimden varsa tekrar ekleme
-        existing = Developer.query.filter_by(developer_name=name).first()
-        if existing:
-            continue
+    # products -> int (hatalıları 0 yap)
+    df["products"] = (
+        pd.to_numeric(df["products"], errors="coerce")
+        .fillna(0)
+        .astype(int)
+    )
 
-        # products
-        products = row.get("products", None)
-        try:
-            products = int(products)
-        except (ValueError, TypeError):
-            products = None
+    # rating -> float (NaN kalabilir, DB'de NULL olur)
+    df["rating"] = pd.to_numeric(df["rating"], errors="coerce")
 
-        # rating
-        rating = row.get("rating", None)
-        try:
-            rating_value = float(rating)
-        except (ValueError, TypeError):
-            rating_value = None
+    print(f"[load_developers] {len(df)} satır veritabanına yazılacak.")
 
-        dev = Developer(
-            developer_name=name,
-            products=products,
-            rating=rating_value
+    conn = get_connection()
+    cur = conn.cursor()
+
+    inserted = 0
+    updated = 0
+    skipped = 0
+
+    for row in df.itertuples(index=False):
+        name = row.developer_name
+        products = int(row.products)
+        rating = row.rating  # float veya NaN (NaN -> None'a çevireceğiz)
+
+        if pd.isna(rating):
+            rating_db = None
+        else:
+            rating_db = float(rating)
+
+        cur.execute(
+            """
+            INSERT INTO developers (developer_name, products, rating)
+            VALUES (%s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                products = VALUES(products),
+                rating   = VALUES(rating)
+            """,
+            (name, products, rating_db),
         )
-        db.session.add(dev)
-        loaded_count += 1
 
-    db.session.commit()
-    print(f"[load_developers] Toplam {loaded_count} developer kaydedildi.")
+        # mysql-connector: 1 = insert, 2 = update, 0 = değişmedi
+        if cur.rowcount == 1:
+            inserted += 1
+        elif cur.rowcount == 2:
+            updated += 1
+        else:
+            skipped += 1
+
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    print(
+        f"[load_developers] {inserted} yeni, "
+        f"{updated} güncellenen, "
+        f"{skipped} değişmeyen kayıt."
+    )
 
 
-# ⬇️ BURASI ÇOK ÖNEMLİ: script doğrudan çalıştırılınca fonksiyon çağrılsın
 if __name__ == "__main__":
-    print("DEBUG: load_developers.py çalıştı")   # en azından bunu görmek için
-    with app.app_context():
-        db.create_all()
-        load_developers()
+    load_developers()
