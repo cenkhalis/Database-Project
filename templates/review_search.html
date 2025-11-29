@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Search Reviews - NEBULA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; font-family: sans-serif; }
+        .card { background-color: #16202d; border: 1px solid #2a475e; }
+        a { text-decoration: none; }
+        .review-snippet {
+            font-size: 0.9rem;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="text-white mb-0">🔍 Search Reviews</h2>
+        <a href="{{ url_for('home') }}" class="btn btn-outline-light">← Back to Store</a>
+    </div>
+
+    <form class="mb-4" method="get" action="{{ url_for('review_search') }}">
+        <div class="input-group">
+            <input type="text" class="form-control bg-dark text-light" name="q"
+                   placeholder="Search in review text..."
+                   value="{{ q }}">
+            <button class="btn btn-info" type="submit">Search</button>
+        </div>
+    </form>
+
+    {% if reviews %}
+        <div class="list-group">
+            {% for review in reviews %}
+            <a href="{{ url_for('review_read', review_id=review.review_id) }}"
+               class="list-group-item list-group-item-action"
+               style="background-color: #16202d; color: #c7d5e0; border-color: #2a475e;">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="mb-1 text-info">Review #{{ review.review_id }}</h6>
+                        <small class="text-muted">
+                            Game ID: {{ review.game_id }}
+                            {% if review.review_score is not none %}
+                                · Score: {{ review.review_score }}
+                            {% endif %}
+                            · Helpful: {{ review.review_vote or 0 }}
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <a href="{{ url_for('game_detail', game_id=review.game_id) }}" class="btn btn-sm btn-outline-secondary">
+                            View Game
+                        </a>
+                    </div>
+                </div>
+                <p class="mt-2 mb-0 review-snippet">
+                    {{ review.review_text[:240] }}{% if review.review_text|length > 240 %}...{% endif %}
+                </p>
+            </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        {% if q %}
+            <div class="alert alert-dark border-0" role="alert">
+                No reviews found matching "<span class="text-info">{{ q }}</span>".
+            </div>
+        {% else %}
+            <div class="alert alert-dark border-0" role="alert">
+                Type something to search reviews.
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+</body>
+</html>

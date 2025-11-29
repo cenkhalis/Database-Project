@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Review - NEBULA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; font-family: sans-serif; }
+        .card { background-color: #16202d; border: 1px solid #2a475e; }
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <div class="mb-3">
+        <a href="{{ url_for('review_read', review_id=review.review_id) }}" class="btn btn-outline-light me-2">
+            ← Back to Review
+        </a>
+        <a href="{{ url_for('game_detail', game_id=review.game_id) }}" class="btn btn-outline-info">
+            Go to Game Page
+        </a>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body">
+            <h3 class="card-title text-white mb-4">✏️ Edit Review #{{ review.review_id }}</h3>
+
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label text-light">Review Text</label>
+                    <textarea name="text" class="form-control bg-dark text-light" rows="6" required>{{ review.review_text }}</textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-light">Score (0 = Not Recommended, 1 = Recommended)</label>
+                    <input type="number" name="score" min="0" max="1"
+                           class="form-control bg-dark text-light"
+                           value="{{ review.review_score if review.review_score is not none }}">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-light">Helpful Votes</label>
+                    <input type="number" name="vote" min="0"
+                           class="form-control bg-dark text-light"
+                           value="{{ review.review_vote or 0 }}">
+                </div>
+
+                <button type="submit" class="btn btn-info me-2">Save Changes</button>
+                <a href="{{ url_for('review_read', review_id=review.review_id) }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>
