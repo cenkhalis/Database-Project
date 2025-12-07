@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>
+        {% if mode == 'edit' %}Edit Developer{% else %}New Developer{% endif %} - NEBULA
+    </title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; font-family: sans-serif; }
+        .card { background-color: #16202d; border: 1px solid #2a475e; }
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <a href="{{ url_for('admin_developer_list') }}" class="btn btn-outline-light mb-3">
+        ← Back to Developers
+    </a>
+
+    <div class="card shadow">
+        <div class="card-body">
+            <h3 class="card-title text-white mb-4">
+                {% if mode == 'edit' %}
+                    ✏️ Edit Developer
+                {% else %}
+                    ➕ New Developer
+                {% endif %}
+            </h3>
+
+            <form method="post">
+                <div class="mb-3">
+                    <label class="form-label text-light">Name</label>
+                    <input type="text"
+                           name="name"
+                           class="form-control bg-dark text-light"
+                           required
+                           value="{{ developer.developer_name if developer else '' }}">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-light">Products (SteamDB count)</label>
+                    <input type="number"
+                           name="products"
+                           min="0"
+                           class="form-control bg-dark text-light"
+                           value="{{ developer.products if developer and developer.products is not none else '' }}">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-light">Rating (%)</label>
+                    <input type="number"
+                           step="0.01"
+                           min="0"
+                           max="100"
+                           name="rating"
+                           class="form-control bg-dark text-light"
+                           value="{{ developer.rating if developer and developer.rating is not none else '' }}">
+                </div>
+
+                <button type="submit" class="btn btn-info me-2">
+                    {% if mode == 'edit' %}Save Changes{% else %}Create Developer{% endif %}
+                </button>
+                <a href="{{ url_for('admin_developer_list') }}" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

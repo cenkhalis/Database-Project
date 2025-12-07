@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ developer.developer_name }} - Nebula Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; font-family: sans-serif; }
+        .card { background-color: #16202d; border: none; }
+        a { text-decoration: none; }
+        .badge-info-line {
+            background-color: #2a475e;
+            color: #c7d5e0;
+            border-radius: 999px;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1 text-white">
+                <span class="text-info">{{ developer.developer_name }}</span>
+            </h2>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge rounded-pill bg-secondary px-3 py-2 fs-6">
+                    Number of products:
+                    <strong>
+                        {{ developer.products if developer.products is not none else games|length }}
+                    </strong>
+                </span>
+                {% if developer.rating is not none %}
+                    <span class="badge-info-line ms-2">
+                        Rating:
+                        <strong>{{ "%.2f"|format(developer.rating) }}%</strong>
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <a href="{{ url_for('home') }}" class="btn btn-outline-light">
+            ← Back to Store
+        </a>
+    </div>
+
+    <hr style="border-color: #2a475e;">
+
+    <h4 class="text-white mb-3">Games by this developer</h4>
+
+    <div class="list-group">
+        {% for game in games %}
+        <a href="{{ url_for('game_detail', game_id=game.game_id) }}"
+           class="list-group-item list-group-item-action"
+           style="background-color: #16202d; color: #c7d5e0; border-color: #2a475e;">
+            <div class="d-flex w-100 justify-content-between">
+                <h5 class="mb-1 text-info">{{ game.name }}</h5>
+                <small class="text-success fw-bold">
+                    {% if game.price == 0 %}
+                        Free
+                    {% else %}
+                        ${{ game.price }}
+                    {% endif %}
+                </small>
+            </div>
+            <small class="text-muted">
+                {% if game.release_date %}
+                    {{ game.release_date.strftime('%Y') }}
+                {% else %}
+                    Unknown release date
+                {% endif %}
+            </small>
+        </a>
+        {% else %}
+            <p class="text-warning mt-3">No games found for this developer.</p>
+        {% endfor %}
+    </div>
+</div>
+</body>
+</html>
