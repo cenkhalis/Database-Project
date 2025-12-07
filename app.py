@@ -1243,14 +1243,16 @@ def unlock_achievement(game_id, achievement_id):
     return redirect(url_for("game_detail", game_id=game_id))
 
 
+
 # -----------------------
 # REVIEW CRUD
 # -----------------------
 
 
+
 @app.route("/game/<int:game_id>/reviews/new", methods=["POST"])
 def review_create(game_id):
-   
+
     text = request.form.get("text", "").strip()
     score_raw = request.form.get("score")
     vote_raw = request.form.get("vote")
@@ -1289,10 +1291,72 @@ def review_create(game_id):
 
     return redirect(url_for("game_detail", game_id=game_id))
 
+@app.route("/reviews/create", methods=["GET", "POST"])
+@admin_required
+def admin_review_create():
+    conn = get_connection()
+    cur = get_dict_cursor(conn)
+
+    # Form için tüm oyunları al (dropdown için)
+    cur.execute("""
+        SELECT game_id, name
+        FROM games LIMIT 200
+    """)
+    games = cur.fetchall()
+
+    if request.method == "POST":
+        game_id = request.form.get("game_id")
+        text = request.form.get("text", "").strip()
+        score_raw = request.form.get("score")
+        vote_raw = request.form.get("vote")
+
+        # Validation
+        if not game_id or not text:
+            flash("Game and review text are required.", "danger")
+            return render_template("admin_review_create.html", games=games)
+
+        # Score parse
+        score = None
+        if score_raw not in ("", None):
+            try:
+                score = int(score_raw)
+            except ValueError:
+                flash("Score must be a number.", "danger")
+                return render_template("admin_review_create.html", games=games)
+
+        # Vote parse
+        vote = 0
+        if vote_raw not in ("", None):
+            try:
+                vote = int(vote_raw)
+            except ValueError:
+                flash("Vote must be a number.", "danger")
+                return render_template("admin_review_create.html", games=games)
+
+        # Insert query
+        cur2 = conn.cursor()
+        cur2.execute("""
+            INSERT INTO reviews (game_id, review_text, review_score, review_vote)
+            VALUES (%s, %s, %s, %s)
+        """, (game_id, text, score, vote))
+
+        conn.commit()
+        cur2.close()
+        cur.close()
+        conn.close()
+
+        flash("Review created successfully!", "success")
+        return redirect(url_for("admin_review_search"))
+
+    cur.close()
+    conn.close()
+    return render_template("admin_review_create.html", games=games)
+
+
 
 @app.route("/reviews/<int:review_id>")
 def review_read(review_id):
-   
+
     conn = get_connection()
     cur = get_dict_cursor(conn)
     cur.execute(
@@ -1326,8 +1390,9 @@ def review_read(review_id):
 
 
 @app.route("/reviews/<int:review_id>/edit", methods=["GET", "POST"])
+@admin_required
 def review_update(review_id):
-   
+
     conn = get_connection()
     cur = get_dict_cursor(conn)
     cur.execute(
@@ -1392,8 +1457,9 @@ def review_update(review_id):
 
 
 @app.route("/reviews/<int:review_id>/delete")
+@admin_required
 def review_delete(review_id):
-   
+
     conn = get_connection()
     cur = get_dict_cursor(conn)
     cur.execute(
@@ -1422,7 +1488,7 @@ def review_delete(review_id):
     cur.close()
     conn.close()
 
-    return redirect(url_for("game_detail", game_id=game_id))
+    return redirect(request.referrer or url_for("admin_review_search"))
 
 
 @app.route("/reviews/search")
@@ -1447,6 +1513,79 @@ def review_search():
     conn.close()
 
     return render_template("review_search.html", reviews=reviews, q=q)
+
+
+@app.route("/admin/reviews")
+@admin_required
+def admin_review_search():
+    page = request.args.get("page", 1, type=int)
+    per_page = 20
+    offset = (page - 1) * per_page
+
+    filters = []
+    params = []
+
+    # Filters
+    game_id = request.args.get("game_id", "").strip()
+    review_score = request.args.get("score", "").strip()
+    review_vote = request.args.get("vote", "").strip()
+    review_id = request.args.get("review_id", "").strip()
+
+    if review_id:
+        filters.append("r.review_id = %s")
+        params.append(review_id)
+
+    if game_id:
+        filters.append("r.game_id = %s")
+        params.append(game_id)
+
+    if review_score:
+        filters.append("r.review_score = %s")
+        params.append(review_score)
+
+    if review_vote:
+        filters.append("r.review_vote = %s")
+        params.append(review_vote)
+
+    where_clause = " AND ".join(filters)
+    if where_clause:
+        where_clause = "WHERE " + where_clause
+
+    conn = get_connection()
+    cur = get_dict_cursor(conn)
+
+    # total count
+    cur.execute(f"SELECT COUNT(*) AS cnt FROM reviews r {where_clause}", params)
+    total = cur.fetchone()["cnt"]
+
+    # fetch page
+    cur.execute(f"""
+        SELECT r.review_id, r.game_id, g.name AS game_name,
+               r.review_text, r.review_score, r.review_vote
+        FROM reviews r
+        LEFT JOIN games g ON r.game_id = g.game_id
+        {where_clause}
+        ORDER BY r.review_id DESC
+        LIMIT %s OFFSET %s
+    """, params + [per_page, offset])
+
+    reviews = cur.fetchall()
+
+    cur.execute("SELECT game_id, name FROM games LIMIT 200")
+    game_list = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    pagination = Pagination(reviews, page, per_page, total)
+
+
+    return render_template("admin_review_home.html",
+                           reviews=reviews,
+                           pagination=pagination,game_list=game_list)
+
+
+
 
 
 # -----------------------
