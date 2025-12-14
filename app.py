@@ -1530,6 +1530,7 @@ def admin_review_search():
     review_score = request.args.get("score", "").strip()
     review_vote = request.args.get("vote", "").strip()
     review_id = request.args.get("review_id", "").strip()
+    review_text = request.args.get("text", "").strip()
 
     if review_id:
         filters.append("r.review_id = %s")
@@ -1546,6 +1547,10 @@ def admin_review_search():
     if review_vote:
         filters.append("r.review_vote = %s")
         params.append(review_vote)
+
+    if review_text:
+        filters.append("r.review_text LIKE %s")
+        params.append(f"%{review_text}%")
 
     where_clause = " AND ".join(filters)
     if where_clause:
@@ -1579,10 +1584,13 @@ def admin_review_search():
 
     pagination = Pagination(reviews, page, per_page, total)
 
+    return render_template(
+        "admin_review_home.html",
+        reviews=reviews,
+        pagination=pagination,
+        game_list=game_list
+    )
 
-    return render_template("admin_review_home.html",
-                           reviews=reviews,
-                           pagination=pagination,game_list=game_list)
 
 
 
