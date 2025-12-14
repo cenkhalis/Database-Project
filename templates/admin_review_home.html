@@ -127,6 +127,16 @@
                    value="{{ request.args.get('vote','') }}">
         </div>
 
+        <!-- REVIEW TEXT SEARCH -->
+        <div class="row g-3 mt-2">
+            <div class="col-md-12">
+            <label class="form-label">Review Text</label>
+            <input name="text"
+               class="form-control bg-dark text-light"
+               placeholder="Search inside review text (e.g. wonderful)"
+               value="{{ request.args.get('text','') }}">
+    </div>
+
     </div>
 
     <button class="btn btn-info w-100 mt-3">Apply Filters</button>
