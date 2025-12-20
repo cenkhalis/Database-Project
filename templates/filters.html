@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Advanced Game Filters</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body { background-color: #1b2838; color: #c7d5e0; }
+        .card { background-color: #16202d; border: 1px solid #2a475e; }
+        a { text-decoration: none; }
+
+        .truncate {
+            max-width: 300px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+        }
+
+        .game-dropdown {
+            display: none;
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            max-height: 250px;
+            overflow-y: auto;
+            background-color: #16202d;
+            border: 1px solid #2a475e;
+            z-index: 10;
+        }
+
+        .dropdown-item-game {
+            padding: 6px;
+            cursor: pointer;
+        }
+
+        .dropdown-item-game:hover {
+            background-color: #2a475e;
+        }
+
+        #game_input:focus + #game_dropdown,
+        #game_input:hover + #game_dropdown,
+        #game_dropdown:hover {
+            display: block;
+        }
+
+        .form-control::placeholder {
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container mt-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-warning mb-0">🔍 Advanced Game Filters</h2>
+
+        <a href="{{ url_for('home') }}" class="btn btn-outline-light">
+            ← Back to Store
+        </a>
+    </div>
+
+    <!-- FILTER FORM -->
+    <form method="get" class="card p-3 mb-4">
+        <h5 class="mb-3">🎮 Filter Games</h5>
+
+        <div class="row g-3">
+
+            <!-- GAME NAME -->
+            <div class="col-md-3 position-relative">
+                <label class="form-label">Game</label>
+                <input name="game"
+                       id="game_input"
+                       class="form-control bg-dark text-light"
+                       placeholder="Game name"
+                       autocomplete="off"
+                       value="{{ request.args.get('game','') }}">
+
+                <div class="game-dropdown p-2 rounded" id="game_dropdown">
+                    {% for g in game_list %}
+                    <div class="dropdown-item-game"
+                         data-name="{{ g.name|lower }}"
+                         onclick="
+                            document.getElementById('game_input').value='{{ g.name }}';
+                            document.getElementById('game_dropdown').style.display='none';">
+                        {{ g.name }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- DEVELOPER -->
+            <div class="col-md-3">
+                <label class="form-label">Developer</label>
+                <input name="developer"
+                       class="form-control bg-dark text-light"
+                       placeholder="Developer name"
+                       value="{{ request.args.get('developer','') }}">
+            </div>
+
+            <!-- MAX PRICE -->
+            <div class="col-md-3">
+                <label class="form-label">Max Price</label>
+                <input name="max_price"
+                       class="form-control bg-dark text-light"
+                       placeholder="Max price"
+                       value="{{ request.args.get('max_price','') }}">
+            </div>
+
+            <!-- MIN AVG SCORE -->
+            <div class="col-md-3">
+                <label class="form-label">Min Avg Score</label>
+                <input name="min_score"
+                       class="form-control bg-dark text-light"
+                       placeholder="Min Avarage Score"
+                       value="{{ request.args.get('min_score','') }}">
+            </div>
+
+            <!-- REVIEW KEYWORD -->
+            <div class="col-md-12 mt-2">
+                <label class="form-label">Review Keyword</label>
+                <input name="keyword"
+                       class="form-control bg-dark text-light"
+                       placeholder="Search inside reviews (e.g. fun, buggy)"
+                       value="{{ request.args.get('keyword','') }}">
+            </div>
+
+            <!-- CATEGORIES -->
+<div class="col-md-12 mt-3">
+    <label class="form-label">Categories</label>
+
+    <!-- Selected categories -->
+    <div id="selected-categories" class="mb-2">
+        {% for c in request.args.getlist("category_ids") %}
+        <span class="badge bg-info text-dark me-1">
+            {{ categories_map[c] }}
+            <button type="button"
+                    class="btn-close btn-close-white ms-1"
+                    onclick="removeFilter('category_ids','{{ c }}')"></button>
+            <input type="hidden" name="category_ids" value="{{ c }}">
+        </span>
+        {% endfor %}
+    </div>
+
+    <!-- Add category -->
+    <select class="form-select bg-dark text-light"
+            onchange="addFilter(this,'category_ids')">
+        <option value="">+ Add category</option>
+        {% for c in categories %}
+        <option value="{{ c.category_id }}">{{ c.category_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- TAGS -->
+<div class="col-md-12 mt-3">
+    <label class="form-label">Tags</label>
+
+    <!-- Selected tags -->
+    <div id="selected-tags" class="mb-2">
+        {% for t in request.args.getlist("tag_ids") %}
+        <span class="badge bg-warning text-dark me-1">
+            {{ tags_map[t] }}
+            <button type="button"
+                    class="btn-close btn-close-white ms-1"
+                    onclick="removeFilter('tag_ids','{{ t }}')"></button>
+            <input type="hidden" name="tag_ids" value="{{ t }}">
+        </span>
+        {% endfor %}
+    </div>
+
+    <!-- Add tag -->
+    <select class="form-select bg-dark text-light"
+            onchange="addFilter(this,'tag_ids')">
+        <option value="">+ Add tag</option>
+        {% for t in tags %}
+        <option value="{{ t.tag_id }}">{{ t.tag_name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+        </div>
+
+        <button class="btn btn-info w-100 mt-3">Apply Filters</button>
+    </form>
+
+    <!-- RESULTS -->
+    {% if rows %}
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-dark table-striped mb-0 align-middle">
+                <thead>
+                <tr>
+                    <th>Game</th>
+                    <th>Developer</th>
+                    <th>Price</th>
+                    <th>Avg Score</th>
+                    <th>Total Votes</th>
+                    <th>Categories</th>
+                    <th>Tags</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.game_name }}</td>
+                    <td>{{ r.developer_name or "—" }}</td>
+                    <td>{{ r.price }}</td>
+                    <td>{{ "%.2f"|format(r.avg_score or 0) }}</td>
+                    <td>{{ r.total_votes or 0 }}</td>
+                    <td><span class="truncate">{{ r.categories }}</span></td>
+                    <td><span class="truncate">{{ r.tags }}</span></td>
+                    <td class="text-end">
+        <a href="{{ url_for('game_detail', game_id=r.game_id) }}"
+           class="btn btn-sm btn-outline-info">
+            View
+        </a>
+    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<!-- PAGINATION -->
+{% if pagination.total_pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+
+        <!-- Previous -->
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            {% if pagination.has_prev %}
+            <a class="page-link bg-dark text-light"
+               href="{{ url_for(
+                    'filters',
+                    page=pagination.prev_page,
+                    game=request.args.get('game'),
+                    developer=request.args.get('developer'),
+                    max_price=request.args.get('max_price'),
+                    min_score=request.args.get('min_score'),
+                    keyword=request.args.get('keyword'),
+                    category_ids=request.args.getlist('category_ids'),
+                    tag_ids=request.args.getlist('tag_ids')
+               ) }}">
+                ← Previous
+            </a>
+            {% else %}
+            <span class="page-link bg-dark text-muted">← Previous</span>
+            {% endif %}
+        </li>
+
+
+
+        <!-- Next -->
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            {% if pagination.has_next %}
+            <a class="page-link bg-dark text-light"
+               href="{{ url_for(
+                    'filters',
+                    page=pagination.next_page,
+                    game=request.args.get('game'),
+                    developer=request.args.get('developer'),
+                    max_price=request.args.get('max_price'),
+                    min_score=request.args.get('min_score'),
+                    keyword=request.args.get('keyword'),
+                    category_ids=request.args.getlist('category_ids'),
+                    tag_ids=request.args.getlist('tag_ids')
+               ) }}">
+                Next →
+            </a>
+            {% else %}
+            <span class="page-link bg-dark text-muted">Next →</span>
+            {% endif %}
+        </li>
+
+    </ul>
+</nav>
+{% endif %}
+
+
+    {% else %}
+        <div class="alert alert-dark text-center">
+            No games found.
+        </div>
+    {% endif %}
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+const input = document.getElementById("game_input");
+const dropdown = document.getElementById("game_dropdown");
+const items = dropdown ? dropdown.getElementsByClassName("dropdown-item-game") : [];
+
+if (input) {
+    input.addEventListener("input", function () {
+        const text = this.value.toLowerCase();
+        let anyVisible = false;
+
+        for (let item of items) {
+            const name = item.getAttribute("data-name");
+            if (name.includes(text)) {
+                item.style.display = "block";
+                anyVisible = true;
+            } else {
+                item.style.display = "none";
+            }
+        }
+        dropdown.style.display = anyVisible ? "block" : "none";
+    });
+}
+</script>
+
+<script>
+/* -------- CATEGORY DROPDOWNS -------- */
+const categoryContainer = document.getElementById("category-container");
+
+categoryContainer.addEventListener("change", function (e) {
+    if (!e.target.classList.contains("category-select")) return;
+
+    if (e.target.value !== "") {
+        const selects = categoryContainer.querySelectorAll(".category-select");
+        if (selects[selects.length - 1] === e.target) {
+            const newSelect = e.target.cloneNode(true);
+            newSelect.value = "";
+            categoryContainer.appendChild(newSelect);
+        }
+    }
+});
+
+/* -------- TAG DROPDOWNS -------- */
+const tagContainer = document.getElementById("tag-container");
+
+tagContainer.addEventListener("change", function (e) {
+    if (!e.target.classList.contains("tag-select")) return;
+
+    if (e.target.value !== "") {
+        const selects = tagContainer.querySelectorAll(".tag-select");
+        if (selects[selects.length - 1] === e.target) {
+            const newSelect = e.target.cloneNode(true);
+            newSelect.value = "";
+            tagContainer.appendChild(newSelect);
+        }
+    }
+});
+</script>
+
+<script>
+function addFilter(select, name) {
+    const value = select.value;
+    if (!value) return;
+
+    
+    if (document.querySelector(`input[name="${name}"][value="${value}"]`)) {
+        select.value = "";
+        return;
+    }
+
+    
+    const input = document.createElement("input");
+    input.type = "hidden";
+    input.name = name;
+    input.value = value;
+    document.querySelector("form").appendChild(input);
+
+    select.form.submit();
+}
+
+function removeFilter(name, value) {
+    document.querySelectorAll(`input[name="${name}"][value="${value}"]`)
+        .forEach(e => e.remove());
+
+    document.querySelector("form").submit();
+}
+</script>
+
+
+
+</body>
+</html>
