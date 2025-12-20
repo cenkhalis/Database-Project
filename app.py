@@ -1591,6 +1591,129 @@ def admin_review_search():
         game_list=game_list
     )
 
+@app.route("/filters")
+def filters():
+
+    # ---------------- Pagination ----------------
+    page = request.args.get("page", 1, type=int)
+    per_page = 10
+    offset = (page - 1) * per_page
+
+    # ---------------- Filters ----------------
+    game_name = request.args.get("game") or None
+    developer = request.args.get("developer") or None
+    max_price = request.args.get("max_price") or None
+    min_score = request.args.get("min_score") or None
+    keyword = request.args.get("keyword") or None
+
+    category_ids = [c for c in request.args.getlist("category_ids") if c]
+    tag_ids = [t for t in request.args.getlist("tag_ids") if t]
+
+    conn = get_connection()
+    cur = get_dict_cursor(conn)
+
+    # =====================================================
+    # AND SQL (CATEGORY & TAG)
+    # =====================================================
+    category_and_sql = ""
+    tag_and_sql = ""
+    params = []
+
+    if category_ids:
+        category_and_sql = f"""
+        AND g.game_id IN (
+            SELECT gc.game_id
+            FROM game_categories gc
+            WHERE gc.category_id IN ({",".join(["%s"] * len(category_ids))})
+            GROUP BY gc.game_id
+            HAVING COUNT(DISTINCT gc.category_id) = {len(category_ids)}
+        )
+        """
+        params.extend(category_ids)
+
+    if tag_ids:
+        tag_and_sql = f"""
+        AND g.game_id IN (
+            SELECT gt.game_id
+            FROM game_tags gt
+            WHERE gt.tag_id IN ({",".join(["%s"] * len(tag_ids))})
+            GROUP BY gt.game_id
+            HAVING COUNT(DISTINCT gt.tag_id) = {len(tag_ids)}
+        )
+        """
+        params.extend(tag_ids)
+
+    # =====================================================
+    # GAME_ID LIST
+    # =====================================================
+    cur.execute(f"""
+        SELECT DISTINCT g.game_id
+        FROM games g
+        LEFT JOIN developers d ON g.developer_id = d.developer_id
+        LEFT JOIN reviews r ON g.game_id = r.game_id
+
+        WHERE (%s IS NULL OR g.name LIKE %s)
+          AND (%s IS NULL OR d.developer_name LIKE %s)
+          AND (%s IS NULL OR g.price <= %s)
+          AND (
+                %s IS NULL OR g.game_id IN (
+                    SELECT r2.game_id
+                    FROM reviews r2
+                    WHERE r2.review_text LIKE %s
+                )
+          )
+          {category_and_sql}
+          {tag_and_sql}
+
+        GROUP BY g.game_id
+        HAVING (%s IS NULL OR AVG(r.review_score) >= %s)
+
+        ORDER BY g.game_id
+        LIMIT %s OFFSET %s
+    """, (
+        game_name, f"%{game_name}%" if game_name else None,
+        developer, f"%{developer}%" if developer else None,
+        max_price, max_price,
+        keyword, f"%{keyword}%" if keyword else None,
+        *params,
+        min_score, min_score,
+        per_page, offset
+    ))
+
+    game_ids = [row["game_id"] for row in cur.fetchall()]
+
+    # -----------------------------------------------------
+    # TOTAL COUNT SAYI
+    # -----------------------------------------------------
+    cur.execute(f"""
+        SELECT COUNT(*) AS cnt FROM (
+            SELECT g.game_id
+            FROM games g
+            LEFT JOIN developers d ON g.developer_id = d.developer_id
+            LEFT JOIN reviews r ON g.game_id = r.game_id
+
+            WHERE (%s IS NULL OR g.name LIKE %s)
+              AND (%s IS NULL OR d.developer_name LIKE %s)
+              AND (%s IS NULL OR g.price <= %s)
+              AND (
+                    %s IS NULL OR g.game_id IN (
+                        SELECT r2.game_id
+                        FROM reviews r2
+                        WHERE r2.review_text LIKE %s
+                    )
+              )
+              {category_and_sql}
+              {tag_and_sql}
+
+            GROUP BY g.game_id
+            HAVING (%s IS NULL OR AVG(r.review_score) >= %s)
+        ) x
+    """, (
+        game_name, f"%{game_name}%" if game_name else None,
+      
+
+
+
 
 
 
