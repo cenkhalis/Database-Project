@@ -165,6 +165,13 @@
                     </a>
                 </li>
 
+                <!-- FILTERS LINK -->
+                <li class="nav-item me-3">
+                    <a class="nav-link active" href="{{ url_for('filters') }}">
+                        Filters
+                    </a>
+                </li>
+
                 <!-- ADMIN MENU -->
                 {% if current_user and current_user.is_admin %}
                     <li class="nav-item dropdown ms-3">
