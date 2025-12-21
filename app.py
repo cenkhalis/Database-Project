@@ -2460,6 +2460,76 @@ def remove_tag_from_game(game_id, tag_id):
 
     return redirect(url_for("game_detail", game_id=game_id))
 
+@app.route("/reports/top-games")
+
+def report_top_games():
+
+    page = request.args.get("page", 1, type=int)
+    per_page = 20
+    offset = (page - 1) * per_page
+
+    conn = get_connection()
+    cur = get_dict_cursor(conn)
+
+    # TOTAL
+    cur.execute("SELECT COUNT(*) AS cnt FROM games")
+    total = cur.fetchone()["cnt"]
+    total_pages = (total + per_page - 1) // per_page
+
+    # DATA
+    cur.execute("""
+        SELECT
+            g.game_id,
+            g.name AS game_name,
+            COALESCE(rv.avg_score, 0) AS avg_score,
+            COALESCE(rv.review_count, 0) AS review_count,
+            COALESCE(cat.category_count, 0) AS category_count,
+            COALESCE(tg.tag_count, 0) AS tag_count,
+            (
+                SELECT COUNT(*)
+                FROM achievements a
+                WHERE a.game_id = g.game_id
+            ) AS achievement_count
+        FROM games g
+        LEFT JOIN (
+            SELECT game_id, AVG(review_score) AS avg_score, COUNT(*) AS review_count
+            FROM reviews
+            GROUP BY game_id
+        ) rv ON g.game_id = rv.game_id
+        LEFT JOIN (
+            SELECT game_id, COUNT(DISTINCT category_id) AS category_count
+            FROM game_categories
+            GROUP BY game_id
+        ) cat ON g.game_id = cat.game_id
+        LEFT JOIN (
+            SELECT game_id, COUNT(DISTINCT tag_id) AS tag_count
+            FROM game_tags
+            GROUP BY game_id
+        ) tg ON g.game_id = tg.game_id
+        ORDER BY avg_score DESC
+        LIMIT %s OFFSET %s
+    """, (per_page, offset))
+
+    rows = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    pagination = {
+        "page": page,
+        "pages": total_pages,
+        "per_page": per_page,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "prev_page": page - 1,
+        "next_page": page + 1
+    }
+
+    return render_template(
+        "report_top_games.html",
+        rows=rows,
+        pagination=pagination
+    )
+
 
 if __name__ == "__main__":
     app.run(debug=True)
