@@ -2459,8 +2459,80 @@ def remove_tag_from_game(game_id, tag_id):
     conn.close()
 
     return redirect(url_for("game_detail", game_id=game_id))
+@app.route("/reports/developer-stats")
+@admin_required
+def report_developer_stats():
 
+    page = request.args.get("page", 1, type=int)
+    per_page = 20
+    offset = (page - 1) * per_page
+
+    conn = get_connection()
+    cur = get_dict_cursor(conn)
+
+    # TOTAL
+    cur.execute("SELECT COUNT(*) AS cnt FROM games")
+    total = cur.fetchone()["cnt"]
+    total_pages = (total + per_page - 1) // per_page
+
+    # -------- TOTAL COUNT (developer sayısı) --------
+    cur.execute("SELECT COUNT(*) AS cnt FROM developers")
+    total = cur.fetchone()["cnt"]
+
+    # -------- MAIN QUERY (LIMIT + OFFSET) --------
+    cur.execute("""
+        SELECT
+            d.developer_id,
+            d.developer_name,
+
+            COUNT(DISTINCT g.game_id) AS game_count,
+            AVG(r.review_score) AS avg_review_score,
+            COUNT(DISTINCT r.review_id) AS review_count,
+
+            COUNT(DISTINCT gc.category_id) AS category_count,
+            COUNT(DISTINCT gt.tag_id) AS tag_count,
+
+            -- Nested (correlated) subquery
+            (
+                SELECT COUNT(*)
+                FROM achievements a
+                JOIN games g2 ON a.game_id = g2.game_id
+                WHERE g2.developer_id = d.developer_id
+            ) AS achievement_count
+
+        FROM developers d
+        LEFT JOIN games g            ON d.developer_id = g.developer_id
+        LEFT JOIN reviews r          ON g.game_id = r.game_id
+        LEFT JOIN game_categories gc ON g.game_id = gc.game_id
+        LEFT JOIN game_tags gt       ON g.game_id = gt.tag_id
+
+        GROUP BY d.developer_id, d.developer_name
+        ORDER BY game_count DESC
+        LIMIT %s OFFSET %s
+    """, (per_page, offset))
+
+    rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    pagination = {
+        "page": page,
+        "pages": total_pages,
+        "per_page": per_page,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "prev_page": page - 1,
+        "next_page": page + 1
+    }
+
+    return render_template(
+        "report_developer_stats.html",
+        rows=rows,
+        pagination=pagination
+    )
 @app.route("/reports/top-games")
+
 
 def report_top_games():
 
