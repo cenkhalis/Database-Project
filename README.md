@@ -31,16 +31,8 @@ This repository was built as part of a Database Systems course project to practi
 - **Input validation & error handling** for safer operations
 - **Seed / insertion scripts** to populate the database with initial data *(if included in repo)*
 
-> If your repo includes extra features (auth, scraping, analytics pages, etc.), add them here as bullets.
+
 
 ---
 
-## Screenshots (Optional but recommended)
-Add 2–4 screenshots or a short GIF to make the project portfolio-ready.
 
-- `docs/screenshots/home.png`
-- `docs/screenshots/admin-list.png`
-
-Example:
-```md
-![Admin List](docs/screenshots/admin-list.png)
